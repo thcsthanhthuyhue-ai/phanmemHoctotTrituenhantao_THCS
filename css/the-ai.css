@@ -139,3 +139,10 @@ table.sn td{padding:6px 10px}
 .chk input.num,.row input.num{width:96px;flex:0 0 auto;min-width:96px}
 #scanner .sc-dem{grid-column:1/-1}.row.nhanh{margin:4px 0 8px 28px}
 #demoBar{background:#4a148c;color:#fff;padding:8px 14px;text-align:center;font-size:14px;line-height:1.7}#demoBar button{margin-left:8px;border:1.5px solid #fff;background:transparent;color:#fff;border-radius:999px;padding:3px 12px;font:inherit;cursor:pointer}
+
+/* nút xem / che mật khẩu */
+.mkhop{position:relative;display:block;width:100%}
+.mkhop>input{width:100%;padding-right:96px !important;box-sizing:border-box}
+.mkhop>.mknut{position:absolute;right:5px;top:50%;transform:translateY(-50%);min-height:36px;min-width:82px;padding:4px 8px;border:0;border-radius:8px;background:#fde4ee;color:#880e4f;font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.mkhop>.mknut:focus-visible{outline:3px solid #ffd23f}
+input::-ms-reveal,input::-ms-clear{display:none}
