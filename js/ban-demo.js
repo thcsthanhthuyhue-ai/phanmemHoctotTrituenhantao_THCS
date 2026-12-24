@@ -5,7 +5,7 @@
      – dữ liệu lưu của trang được tách riêng (tiền tố DEMO:), không lẫn với tài khoản thật trên máy.
    File này nạp NGAY SAU js/cau-hinh.js. Mật khẩu chỉ lưu dạng mã băm; đổi mật khẩu = thay DEMO_TK.
    ===================================================================== */
-const DEMO_TK = { u: 'giamkhao', s: 'e08c63c5cf094b1b383656d7e59f99d7', i: 310000, h: '0d4caf966174da270e3197a1d31f9bcbb686162691abb50366a5e4ba7ac94f2b' };
+const DEMO_TK = { u: 'giamkhao', s: '3235c3a7419d0a0a1a8a22e7bea92b89', i: 310000, h: '5df4211827349969b07b43e00bf4ac3ea1061bfda17bad1ef9c424794c029948' };
 const DEMO_CO = 'HTAI_demo_bat';
 window.DEMO = (() => { try { return sessionStorage.getItem(DEMO_CO) === '1'; } catch (_) { return false; } })();
 
