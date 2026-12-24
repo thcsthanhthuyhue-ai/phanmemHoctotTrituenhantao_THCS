@@ -5,7 +5,7 @@ Phần mềm hỗ trợ học, luyện tập, kiểm tra Trí tuệ nhân tạo 
 Địa chỉ: https://thcsthanhthuyhue-ai.github.io/phanmemHoctotTrituenhantao_THCS/
 
 - **Nhóm tác giả:** Phạm Văn Giáp (THCS Phú Hồ), Nguyễn Văn Cần (THCS Thanh Thủy), Lê Thị Lệ Mỹ (THCS Hùng Vương)
-- **Cộng tác viên:** NGƯT. ThS. Lê Thanh Sơn (Chuyên viên Sở GD&ĐT), NGƯT. ThS. Nguyễn Thị Ánh Hà (THPT Nguyễn Trường Tộ), ThS. Phan Văn Công (Hiệu trưởng THCS Thanh Thủy), Cử nhân Tin học Trần Duy Chung (Phó Hiệu trưởng THCS Thanh Thủy), ThS. Lê Văn Quý (Phó Hiệu trưởng THCS Thanh Thủy), Hồ Phúc Quang (Hiệu trưởng THCS Hùng Vương), Phùng Hữu Kim Quân (học viên cao học chuyên ngành Tin học), Cử nhân Tin học Lê Duy Anh Sơn (THCS Mỹ Thượng), Võ Khôi Nguyên (học sinh THCS Thanh Thủy), Phan Văn Hậu (học sinh THCS Thanh Thủy)
+- **Cộng tác viên:** NGƯT. ThS. Lê Thanh Sơn (Chuyên viên Sở GD&ĐT), NGƯT. ThS. Nguyễn Thị Ánh Hà (THPT Nguyễn Trường Tộ), ThS. Phan Văn Công (Hiệu trưởng THCS Thanh Thủy), Cử nhân Tin học Trần Duy Chung (Phó Hiệu trưởng THCS Thanh Thủy), ThS. Lê Văn Quý (Phó Hiệu trưởng THCS Thanh Thủy), Hồ Phúc Quang (Hiệu trưởng THCS Hùng Vương), Phùng Hữu Kim Quân (học viên cao học chuyên ngành Tin học, Phó Hiệu trưởng THCS Thanh Thủy), Cử nhân Tin học Lê Duy Anh Sơn (THCS Mỹ Thượng), Võ Khôi Nguyên (học sinh THCS Thanh Thủy), Phan Văn Hậu (học sinh THCS Thanh Thủy)
 - **Đơn vị:** THCS Phú Hồ – THCS Thanh Thủy – THCS Hùng Vương – Thành phố Huế
 
 ## Trang chủ
