@@ -20,7 +20,8 @@ Phần mềm hỗ trợ học, luyện tập, kiểm tra Trí tuệ nhân tạo 
 ## Nội dung
 
 - 48 bài (4 khối × 12 bài), theo bộ sách *Giáo dục Trí tuệ nhân tạo (Nội dung cốt lõi)* lớp 6, 7, 8, 9 (NXB Đại học Huế, 2026).
-- 528 câu soạn trực tiếp theo sách (336 nhiều lựa chọn, 96 đúng sai, 96 trả lời ngắn). `boSungBai` trong `js/khoi.js` tạo thêm câu từ sơ đồ tư duy, bài ghép cột, phân loại, sắp xếp của chính bài đó để mỗi bài đủ 23 câu (12 – 5 – 6). Tổng 1104 câu, cùng 240 bài luyện tập dạng khác.
+- Mỗi bài có mã yêu cầu cần đạt (`yc`), câu hỏi soạn theo sách, câu chỉ dùng khi kiểm tra (`kt`) và nhiệm vụ thực hành (`tl`). `cauDanhGia` trong `js/khoi.js` dựng thêm câu kiểm tra từ bài ghép cột, phân loại, sắp xếp của chính bài đó.
+- Khi đổi thứ tự hoặc số lượng câu hỏi, tăng `NGAN_HANG` trong `js/khoi.js` để bài làm cũ không bị ghép nhầm câu.
 - Rung chuông vàng chỉ dùng câu soạn trực tiếp, xếp Biết → Hiểu → Vận dụng.
 - Quản trị kiểm duyệt đề bằng nút **🔒 Kết xuất đề** ở cuối trang Luyện tập, Kiểm tra (cần mật khẩu quản trị).
 

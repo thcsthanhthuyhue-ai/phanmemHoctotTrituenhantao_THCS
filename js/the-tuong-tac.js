@@ -185,7 +185,7 @@ function kiemTraTheMoi() {
   const tinhLuot = () => { const a = clamp(+$('#ktN1').value || 0, 0, 40), b = clamp(+$('#ktN2').value || 0, 0, 10), c = clamp(+$('#ktN3').value || 0, 0, 10); $('#ktLuot').innerHTML = `🧮 Tổng <b>${a + b + c} câu</b> · khoảng <b>${a + b * 4 + c * 4} lượt quét</b> (nhiều lựa chọn 1 lượt, đúng sai 4 lượt, trả lời ngắn 2 lượt mỗi kí tự)`; }; ['ktN1', 'ktN2', 'ktN3'].forEach(i => $('#' + i).oninput = tinhLuot); tinhLuot();
   $('#ktGo').onclick = async () => {
     const topic = $('#ktT').value, TT = isCH(topic) ? chTopics(topic) : TOPICS.filter(t => t.id === topic);
-    const pool = p => TT.flatMap(t => BANKS[t.id][p].map((q, i) => ({ t: t.id, p, i })));
+    const pool = p => { const d = TT.flatMap(t => cauCua(t.id, p, 'test')); return motCauMoiNhom(pick(d, d.length)); };
     const n1 = clamp(+$('#ktN1').value || 0, 0, 40), n2 = clamp(+$('#ktN2').value || 0, 0, 10), n3 = clamp(+$('#ktN3').value || 0, 0, 10), on = $('#ktTron').checked;
     const mc = pick(pool('mc'), n1), tf = pick(pool('tf'), n2), sa = pick(pool('sa').filter(x => coTheSA(item(x))), n3);
     if (!mc.length && !tf.length && !sa.length) return toast('Chọn ít nhất 1 câu hỏi');
@@ -197,7 +197,7 @@ function kiemTraTheMoi() {
       if (x.p === 'sa') [...dapAnTL(it.a)].forEach((ch, ci) => maKiTu(ch).forEach((c, j) => steps.push({ qi, ci, j, key: c })));
     });
     const ts = docThiSinh('kt'); ts.n = dsThiSinh(ts).size; if (!ts.n) return toast('Chưa có học sinh nào trong danh sách đã chọn');
-    const S = { gv: typeof gvEmail === 'function' ? gvEmail() : '', id: 'K' + Date.now().toString(36), kind: 'kt', mode: $('#ktM').value, topic, title: ($('#ktM').value === 'test' ? 'Kiểm tra bằng thẻ – ' : 'Luyện tập bằng thẻ – ') + (isCH(topic) ? 'AI lớp ' + topic.slice(2) : 'Lớp ' + khoiCua(topic) + ' – ' + tr(TOPICS.find(t => t.id === topic).name).split('.')[0]), created: new Date().toISOString(), qs, steps, ts, sec: +$('#ktS').value || 0, k: 0, ans: steps.map(() => ({})), show: false };
+    const S = { gv: typeof gvEmail === 'function' ? gvEmail() : '', id: 'K' + Date.now().toString(36), kind: 'kt', nh: NGAN_HANG, mode: $('#ktM').value, topic, title: ($('#ktM').value === 'test' ? 'Kiểm tra bằng thẻ – ' : 'Luyện tập bằng thẻ – ') + (isCH(topic) ? 'AI lớp ' + topic.slice(2) : 'Lớp ' + khoiCua(topic) + ' – ' + tr(TOPICS.find(t => t.id === topic).name).split('.')[0]), created: new Date().toISOString(), qs, steps, ts, sec: +$('#ktS').value || 0, k: 0, ans: steps.map(() => ({})), show: false };
     $('#ktGo').disabled = true; await NM.tao(S, 'kt'); store.set(LS_THE, S); closeModal('ktNew'); bangDieuKhien(S);
   };
 }
@@ -283,7 +283,7 @@ function rcvMoi() {
     if (!ds.size) return toast('Chưa có thí sinh nào');
     const sec0 = +$('#rvS').value || 20, secs = qs.map(() => sec0);
     String($('#rvG').value || '').split(/[;\n]+/).forEach(g => { const m = g.trim().match(/^(\d+)\s*-\s*(\d+)\s*:\s*(\d+)$/); if (m) for (let i = +m[1]; i <= +m[2] && i <= secs.length; i++) secs[i - 1] = clamp(+m[3], 5, 120); });
-    const S = { gv: typeof gvEmail === 'function' ? gvEmail() : '', id: 'R' + Date.now().toString(36), kind: 'rcv', title: 'Rung chuông vàng – ' + (src === 'kall' ? 'AI lớp 6 – 9' : /^k\d/.test(src) ? 'AI lớp ' + src.slice(1) : 'AI'), created: new Date().toISOString(), qs, ts, sec: sec0, secs, mang: +$('#rvM').value || 0, top: +$('#rvTop').value || 10, cuu: +$('#rvCuu').value || 5,
+    const S = { gv: typeof gvEmail === 'function' ? gvEmail() : '', id: 'R' + Date.now().toString(36), kind: 'rcv', nh: NGAN_HANG, title: 'Rung chuông vàng – ' + (src === 'kall' ? 'AI lớp 6 – 9' : /^k\d/.test(src) ? 'AI lớp ' + src.slice(1) : 'AI'), created: new Date().toISOString(), qs, ts, sec: sec0, secs, mang: +$('#rvM').value || 0, top: +$('#rvTop').value || 10, cuu: +$('#rvCuu').value || 5,
       cuuAll: $('#rvAll').checked, khongLaSai: $('#rvKhong').checked, k: 0, phase: 'cho', ans: qs.map(() => ({})), ts2: {}, log: [] };
     ds.forEach(r => S.ts2[r.id] = { d: 0, s: 0, out: 0 }); // d: đúng, s: sai, out: bị loại ở câu số (0 = còn thi)
     $('#rvGo').disabled = true; await NM.tao(S, 'rv'); store.set(LS_RCV, S); closeModal('rcvNew'); bangDieuKhien(S);
@@ -433,12 +433,14 @@ const _deepLink0 = deepLink;
 deepLink = async function () { const m = location.hash.match(/^#the=(.+)$/); if (m) { history.replaceState(null, '', location.pathname + location.search); return moPhienTuLink(m[1]); } return _deepLink0(); };
 
 /* ================== ĐẦU MỐI ================== */
+/* phiên lưu trước khi đổi bộ câu hỏi: thứ tự câu đã khác nên không chiếu tiếp để tránh sai đáp án */
+const conDuCau = S => S.qs.every(x => !x.t || !/^L\dB/.test(x.t)) || S.nh === NGAN_HANG;
 const THE = {
   rcv: async () => { if (await gateGV()) { await NM.napDanhSach(); rcvMoi(); } },
-  rcvTiep: async () => { const S = store.get(LS_RCV, null); if (!S) return toast('Chưa có cuộc thi nào đang dở trên máy này'); if (await gateGV()) bangDieuKhien(S); },
+  rcvTiep: async () => { const S = store.get(LS_RCV, null); if (!S) return toast('Chưa có cuộc thi nào đang dở trên máy này'); if (!conDuCau(S)) return toast('Cuộc thi này dùng bộ câu hỏi cũ nên không tiếp tục được. Hãy tạo cuộc thi mới.'); if (await gateGV()) bangDieuKhien(S); },
   kt: async () => { if (await gateGV()) { await NM.napDanhSach(); kiemTraTheMoi(); } },
   dt: () => NM.moDanhSach(),
-  ktTiep: async () => { const S = store.get(LS_THE, null); if (!S) return toast('Chưa có phiên nào đang dở trên máy này'); if (await gateGV()) bangDieuKhien(S); },
+  ktTiep: async () => { const S = store.get(LS_THE, null); if (!S) return toast('Chưa có phiên nào đang dở trên máy này'); if (!conDuCau(S)) return toast('Phiên này dùng bộ câu hỏi cũ nên không tiếp tục được. Hãy tạo phiên mới.'); if (await gateGV()) bangDieuKhien(S); },
   in: async () => { if (await gateGV()) { await NM.napDanhSach(); hopInThe(); } },
   thu: () => thuQuet()
 };

@@ -422,7 +422,7 @@ function inBangMa() {
   w.document.open(); w.document.write(html); w.document.close();
 }
 
-const coTheSA = q => q.type === 'num' && hopLeTL(dapAnTL(q.a));
+const coTheSA = q => (q.type === 'num' || q.type === 'set') && hopLeTL(dapAnTL(q.a));
 
 /* ---------- PHIÊN CHẤM ---------- */
 /* Phiên đề giấy có đủ 3 phần: s.cau = [{ p: 'mc' | 'tf' | 'sa', a }] (null = chỉ có câu nhiều lựa chọn).
@@ -465,7 +465,7 @@ function newSession({ title, src, topic, nq, nds, ntl, key, keyDS, keyTL, lop, h
   const s = { id: 'S' + Date.now().toString(36), title, lop: lop || 'ALL', created: new Date().toISOString(), qs: null, key: '' };
   if (src === 'bank') {
     const TT = isCH(topic) ? chTopics(topic) : (BANKS[topic] ? [{ id: topic }] : []);
-    const pool = (p, f) => TT.flatMap(t => (BANKS[t.id][p] || []).map((_, i) => ({ t: t.id, p, i }))).filter(x => !f || f(item(x)));
+    const pool = (p, f) => { const d = TT.flatMap(t => /^L\dB/.test(t.id) ? cauCua(t.id, p, 'test') : (BANKS[t.id][p] || []).map((_, i) => ({ t: t.id, p, i }))).filter(x => !f || f(item(x))); return motCauMoiNhom(pick(d, d.length)); };
     const chon = (a, n) => shuffledIdx(a.length).slice(0, Math.min(n, a.length)).map(k => a[k]);
     const mc = chon(pool('mc'), nq || 10).map(x => ({ ...x, perm: shuffledIdx(4) })), tf = chon(pool('tf'), nds || 0), sa = chon(pool('sa', coTheSA), ntl || 0);
     s.qs = [...mc, ...tf, ...sa];

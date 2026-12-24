@@ -332,9 +332,9 @@ async function bankToDocx(bank, note) {
 
 /* =====================================================================
    XUẤT CÂU HỎI CỦA PHẦN MỀM RA WORD (.docx)
-   - Luyện tập: đủ 10 dạng (nhiều lựa chọn, đúng sai, trả lời ngắn, ghép đôi, điền từ,
-     nhiều đáp án, sắp xếp, phân loại, chỉ ra trên hình, tình huống – dữ liệu)
-   - Kiểm tra: 3 phần theo CV 7991. Mỗi câu kèm đáp án và lời giải (chữ đỏ).
+   - Luyện tập: 8 dạng (nhiều lựa chọn, đúng sai, trả lời ngắn, ghép cột, điền từ,
+     nhiều đáp án, sắp xếp, phân loại) và nhiệm vụ thực hành
+   - Đánh giá quá trình: 3 phần trắc nghiệm và nhiệm vụ thực hành. Hai tệp: câu hỏi; đáp án kèm bảng đặc tả.
    ===================================================================== */
 /* công thức $…$ và HTML → chữ thường để ghi vào Word */
 function texChu(t) {
@@ -383,58 +383,75 @@ async function hinhPNG(spec, pts) {
   try { const svg = IMGK[spec.k](spec); return /<svg/.test(svg) ? await svgSangPNG(svg.slice(svg.indexOf('<svg')), pts) : ''; } catch (_) { return ''; }
 }
 const xaoTron = a => shuffledIdx(a.length).map(i => a[i]);
-async function xuatCauHoiDocx(topicIds, cheDo) {
+/* tep = 'de': chỉ có câu hỏi, để in phát cho học sinh;  tep = 'da': bảng đặc tả, đáp án, lời giải, gợi ý đánh giá.
+   Phương án được trộn theo số cố định của từng câu nên hai tệp luôn khớp nhau. */
+const MUC = { B: 'NB', H: 'TH', V: 'VD' };
+const maYC = B => ((B.yc || '').split(':')[0] || '').trim();
+const TIEU_DE_KT = 'NGÂN HÀNG CÂU HỎI ĐÁNH GIÁ QUÁ TRÌNH';
+const GHI_CHU_KT = 'Dùng để nhận xét, đánh giá quá trình học tập nội dung giáo dục AI; không lấy điểm riêng (Quyết định 2422/QĐ-BGDĐT). Dạng câu hỏi tham khảo Công văn 7991/BGDĐT-GDTrH.';
+/* câu hỏi của một bài dùng cho kiểm tra ('kt') hoặc luyện tập ('lt') */
+const cauXuat = (id, p, cheDo) => /^L\dB/.test(id) && ['mc', 'tf', 'sa'].includes(p) ? cauCua(id, p, cheDo === 'kt' ? 'test' : 'practice').map(x => BANKS[id][p][x.i]) : (cheDo === 'kt' && !['mc', 'tf', 'sa', 'tl'].includes(p)) ? [] : (BANKS[id][p] || []);
+async function xuatCauHoiDocx(topicIds, cheDo, tep = 'de') {
   const old = LANG; LANG = 'vi'; TEX_DEC = ',';
-  const T = o => texChu(tr(o)), ABCD = 'ABCDEFGH', DO = 'C00000';
-  const DANG = cheDo === 'kt' ? [['mc', 'PHẦN I. Trắc nghiệm nhiều phương án lựa chọn'], ['tf', 'PHẦN II. Trắc nghiệm đúng sai'], ['sa', 'PHẦN III. Trắc nghiệm trả lời ngắn']]
-    : [['mc', 'Dạng 1. Nhiều phương án lựa chọn'], ['tf', 'Dạng 2. Đúng – sai'], ['sa', 'Dạng 3. Trả lời ngắn'], ['mt', 'Dạng 4. Ghép đôi'], ['fl', 'Dạng 5. Điền từ'],
-      ['ms', 'Dạng 6. Nhiều đáp án đúng'], ['od', 'Dạng 7. Sắp xếp thứ tự'], ['cl', 'Dạng 8. Phân loại, xếp nhóm'], ['hs', 'Dạng 9. Chỉ ra trên hình'], ['ds', 'Dạng 10. Tình huống – dữ liệu']];
+  const T = o => texChu(tr(o)), ABCD = 'ABCDEFGH', DO = 'C00000', XANH = '1F4E79', de = tep === 'de';
+  const DANG = [['mc', 'nhiều phương án lựa chọn'], ['tf', 'đúng – sai'], ['sa', 'trả lời ngắn']].concat(cheDo === 'kt' ? [] : [['mt', 'ghép cột'], ['fl', 'điền từ'], ['ms', 'nhiều đáp án đúng'], ['od', 'sắp xếp thứ tự'], ['cl', 'phân loại']]).concat([['tl', 'tự luận, nhiệm vụ thực hành']]);
+  const LAMA = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'];
   let tong = 0;
   const them = async ({ P, PL, run, pic }) => {
     let b = '';
-    const hinh = async (spec, pts) => { const src = await hinhPNG(spec, pts); return src ? await pic(src) : ''; };
-    const DA = (t, nhan = 'Đáp án: ') => PL(nhan, t, { c: DO });
-    const LG = e => e && T(e) ? PL('Lời giải: ', T(e), { i: true, c: '1F4E79' }) : '';
+    const hinh = async spec => { if (!de) return ''; const src = await hinhPNG(spec); return src ? await pic(src) : ''; };
+    const DA = t => PL('Đáp án: ', t, { c: DO });
+    const LG = e => e && T(e) ? PL('Lời giải: ', T(e), { i: true, c: XANH }) : '';
+    const cham = s => /[.?!…:;][”"’)]?$/.test(s) ? s : s + '.';
+    const bang = (hang, rong) => `<w:tbl><w:tblPr><w:tblW w:w="${rong.reduce((a, c) => a + c, 0)}" w:type="dxa"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(k => `<w:${k} w:val="single" w:sz="4" w:space="0" w:color="888888"/>`).join('')}</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>${rong.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${hang.map((r, i) => `<w:tr>${i ? '' : '<w:trPr><w:tblHeader/></w:trPr>'}${r.map((c, j) => `<w:tc><w:tcPr><w:tcW w:w="${rong[j]}" w:type="dxa"/>${i ? '' : '<w:shd w:val="clear" w:color="auto" w:fill="FCE4EC"/>'}</w:tcPr>${P(String(c), { b: !i, sz: 22, center: j > 1 || !i })}</w:tc>`).join('')}</w:tr>`).join('')}</w:tbl>` + P('');
+    /* bảng đặc tả */
+    if (!de && cheDo === 'kt') {
+      const dem = (id, m) => cauXuat(id, 'mc', cheDo).concat(cauXuat(id, 'sa', cheDo)).filter(q => q.lv === m).length + cauXuat(id, 'tf', cheDo).reduce((s, q) => s + q.s.filter(x => x[2] === m).length, 0);
+      b += P('BẢNG ĐẶC TẢ', { b: true, sz: 28, c: '880E4F' }) + P('NB: nhận biết; TH: thông hiểu; VD: vận dụng. Câu đúng – sai tính theo từng ý.', { i: true, sz: 22 });
+      b += bang([['Bài', 'Yêu cầu cần đạt', 'NLC', 'Đ – S', 'TLN', 'TL', 'NB', 'TH', 'VD']].concat(topicIds.filter(id => BANKS[id]).map(id => { const B = BANKS[id]; return [topicName(id, 'vi').replace(/^Lớp \d+\s*[–·-]\s*/, ''), B.yc || '', ...['mc', 'tf', 'sa', 'tl'].map(p => cauXuat(id, p, cheDo).length), dem(id, 'B'), dem(id, 'H'), dem(id, 'V')]; })), [1850, 2700, 720, 800, 720, 600, 640, 640, 640]);
+    }
+    let khoi = 0;
     for (const id of topicIds) {
-      const B = BANKS[id]; if (!B) continue;
-      b += P(topicName(id, 'vi'), { b: true, sz: 30, c: '880E4F' });
+      const B = BANKS[id]; if (!B) continue; const k = khoiCua(id), ma = maYC(B);
+      if (k && k !== khoi) { b += P('LỚP ' + k, { b: true, center: true, sz: 32, c: '880E4F' }); khoi = k; }
+      b += P((k ? `Lớp ${k} – ` : '') + topicName(id, 'vi').replace(/^Lớp \d+\s*[–·-]\s*/, ''), { b: true, sz: 30, c: '880E4F' });
+      if (B.yc) b += PL('Yêu cầu cần đạt: ', cham(B.yc), { i: true });
+      let phan = 0;
       for (const [p, ten] of DANG) {
-        const ds = B[p] || []; if (!ds.length) continue;
-        b += P(ten + ` (${ds.length} câu)`, { b: true, c: DO, sz: 26 });
+        const ds = cauXuat(id, p, cheDo); if (!ds.length) continue;
+        b += P(`PHẦN ${LAMA[phan++]}. Câu hỏi ${ten} (${ds.length} câu)`, { b: true, c: DO, sz: 26 });
         for (const [i, q] of ds.entries()) {
-          tong++; const so = `Câu ${i + 1}. `, lv = q.lv ? ` [${{ B: 'Biết', H: 'Hiểu', V: 'Vận dụng' }[q.lv] || q.lv}]` : '';
+          const R = sinhRng([...id].reduce((s, c) => s * 31 + c.charCodeAt(0) | 0, 7) + p.charCodeAt(0) * 97 + p.charCodeAt(1) * 13 + BANKS[id][p].indexOf(q) * 7);
+          const tron = a => { a = a.slice(); for (let x = a.length - 1; x > 0; x--) { const y = Math.floor(R() * (x + 1)); [a[x], a[y]] = [a[y], a[x]]; } return a; };
+          tong++; const so = `Câu ${i + 1}. `, muc = lv => lv ? ` [${MUC[lv] || lv}${ma ? ' – ' + ma : ''}]` : '', lv = muc(q.lv);
           if (p === 'mc') {
-            const dung = q.a || 0, ord = xaoTron(q.o.map((_, j) => j));
-            b += PL(so, T(q.q) + lv) + await hinh(q.img) + ord.map((oi, j) => P(`${ABCD[j]}. ${T(q.o[oi])}`)).join('') + DA(ABCD[ord.indexOf(dung)]) + LG(q.e);
+            const ord = tron(q.o.map((_, j) => j)), dung = q.a || 0, vt = ABCD[ord.indexOf(dung)];
+            b += de ? PL(so, T(q.q)) + await hinh(q.img) + ord.map((oi, j) => P(`${ABCD[j]}. ${cham(T(q.o[oi]))}`)).join('') : PL(so + 'Đáp án: ', `${vt}. ${cham(T(q.o[dung]))}${lv}`, { c: DO }) + LG(q.e);
           } else if (p === 'tf') {
-            b += PL(so, T(q.ctx)) + await hinh(q.img) + q.s.map((x, j) => P(`${'abcd'[j]}) ${T(x[0])}`)).join('');
-            b += DA(q.s.map((x, j) => `${'abcd'[j]}) ${x[1] ? 'Đúng' : 'Sai'}`).join('   ')) + q.s.map((x, j) => x[3] && T(x[3]) ? PL(`Giải thích ${'abcd'[j]}): `, T(x[3]), { i: true, c: '1F4E79' }) : '').join('');
+            b += de ? PL(so, T(q.ctx)) + await hinh(q.img) + q.s.map((x, j) => P(`${'abcd'[j]}) ${cham(T(x[0]))}`)).join('')
+              : PL(so + 'Đáp án: ', q.s.map((x, j) => `${'abcd'[j]}) ${x[1] ? 'Đúng' : 'Sai'}`).join('   '), { c: DO }) + q.s.map((x, j) => PL(`${'abcd'[j]}) `, `${T(x[3] || '')}${muc(x[2])}`, { i: true, c: XANH })).join('');
           } else if (p === 'sa') {
-            b += PL(so, T(q.q) + lv) + await hinh(q.img) + DA(String(q.a).replace('.', ',') + (q.type === 'set' ? ' (dãy số theo thứ tự tăng dần)' : '')) + LG(q.e);
+            b += de ? PL(so, T(q.q)) + await hinh(q.img) : PL(so + 'Đáp án: ', String(q.a).replace('.', ',') + lv, { c: DO }) + LG(q.e);
           } else if (p === 'mt') {
-            const phai = xaoTron(q.pairs.map((_, j) => j)), chu = 'abcdefghijklmnop';
-            b += PL(so, T(q.q)) + P('Cột A:', { b: true }) + q.pairs.map((x, j) => P(`${j + 1}. ${T(x[0])}`)).join('') + P('Cột B:', { b: true }) + phai.map((pj, j) => P(`${chu[j]}. ${T(q.pairs[pj][1])}`)).join('');
-            b += DA(q.pairs.map((_, j) => `${j + 1} – ${chu[phai.indexOf(j)]}`).join(';  '));
+            const phai = tron(q.pairs.map((_, j) => j)), chu = 'abcdefghijklmnop';
+            b += de ? PL(so, T(q.q)) + P('Cột A:', { b: true }) + q.pairs.map((x, j) => P(`${j + 1}. ${cham(T(x[0]))}`)).join('') + P('Cột B:', { b: true }) + phai.map((pj, j) => P(`${chu[j]}. ${cham(T(q.pairs[pj][1]))}`)).join('')
+              : PL(so + 'Đáp án: ', q.pairs.map((_, j) => `${j + 1} – ${chu[phai.indexOf(j)]}`).join(';  '), { c: DO });
           } else if (p === 'fl') {
-            let n = 0; const cau = T(q.q).replace(/_{3,}/g, () => `(${++n}) ……………`);
-            b += PL(so, cau);
-            const tu = (q.a || []).map(x => String(tr(x)).split('|')[0]);
-            if (q.bank) b += PL('Từ gợi ý: ', xaoTron(tu.concat(q.bank.map(x => T(x)))).join(' / '), { i: true });
-            b += DA((q.a || []).map((x, j) => { const v = String(tr(x)).split('|'); return `(${j + 1}) ${v[0]}${v.length > 1 ? ' (chấp nhận: ' + v.slice(1).join(', ') + ')' : ''}`; }).join(';  '));
+            let n = 0; const cau = T(q.q).replace(/_{3,}/g, () => `(${++n}) ……………`), tu = (q.a || []).map(x => String(tr(x)).split('|')[0]);
+            b += de ? PL(so, cau) + (q.bank ? PL('Từ gợi ý: ', tron(tu.concat(q.bank.map(x => T(x)))).join(' / '), { i: true }) : '')
+              : PL(so + 'Đáp án: ', (q.a || []).map((x, j) => { const v = String(tr(x)).split('|'); return `(${j + 1}) ${v[0]}${v.length > 1 ? ' (chấp nhận: ' + v.slice(1).join(', ') + ')' : ''}`; }).join(';  '), { c: DO });
           } else if (p === 'ms') {
-            b += PL(so, T(q.q) + ' (chọn TẤT CẢ phương án đúng)') + q.o.map((o, j) => P(`${ABCD[j]}. ${T(o)}`)).join('') + DA((q.a || []).map(j => ABCD[j]).join(', '));
+            b += de ? PL(so, T(q.q) + ' (Chọn tất cả phương án đúng.)') + q.o.map((o, j) => P(`${ABCD[j]}. ${cham(T(o))}`)).join('') : PL(so + 'Đáp án: ', (q.a || []).map(j => ABCD[j]).join(', '), { c: DO });
           } else if (p === 'od') {
-            const ord = xaoTron(q.o.map((_, j) => j));
-            b += PL(so, T(q.q)) + ord.map((oi, j) => P(`${ABCD[j]}. ${T(q.o[oi])}`)).join('') + DA(q.o.map((_, j) => ABCD[ord.indexOf(j)]).join(' → '));
+            const ord = tron(q.o.map((_, j) => j));
+            b += de ? PL(so, T(q.q)) + ord.map((oi, j) => P(`${ABCD[j]}. ${cham(T(q.o[oi]))}`)).join('') : PL(so + 'Đáp án: ', q.o.map((_, j) => ABCD[ord.indexOf(j)]).join(' → '), { c: DO });
           } else if (p === 'cl') {
-            const ord = xaoTron(q.o.map((_, j) => j));
-            b += PL(so, T(q.q)) + PL('Các nhóm: ', q.g.map((g, j) => `Nhóm ${j + 1}: ${T(g)}`).join(';  '), { i: true }) + ord.map((oi, j) => P(`${j + 1}. ${T(q.o[oi][0])}`)).join('');
-            b += DA(q.g.map((g, gi) => `${T(g)}: ` + ord.map((oi, j) => q.o[oi][1] === gi ? j + 1 : 0).filter(Boolean).join(', ')).join(';  '));
-          } else if (p === 'hs') {
-            b += PL(so, T(q.q)) + await hinh(q.hinh, q.pts) + P(`(Chọn một trong các vị trí đánh số 1 – ${q.pts.length} trên hình)`, { i: true, sz: 22 }) + DA('vị trí số ' + (q.a + 1));
-          } else if (p === 'ds') {
-            b += PL(so, T(q.q)) + await hinh(q.img) + P(T(q.ctx)) ;
-            for (const [j, x] of q.sub.entries()) { const ord = xaoTron(x.o.map((_, z) => z)); b += PL(`${j + 1}) `, T(x.q)) + ord.map((oi, z) => P(`   ${ABCD[z]}. ${T(x.o[oi])}`)).join('') + DA(ABCD[ord.indexOf(0)], `Đáp án ${j + 1}): `); }
+            const ord = tron(q.o.map((_, j) => j));
+            b += de ? PL(so, T(q.q)) + PL('Các nhóm: ', q.g.map((g, j) => `Nhóm ${j + 1}: ${T(g)}`).join(';  '), { i: true }) + ord.map((oi, j) => P(`${j + 1}. ${cham(T(q.o[oi][0]))}`)).join('')
+              : PL(so + 'Đáp án: ', q.g.map((g, gi) => `${T(g)}: ` + ord.map((oi, j) => q.o[oi][1] === gi ? j + 1 : 0).filter(Boolean).join(', ')).join(';  '), { c: DO });
+          } else if (p === 'tl') {
+            b += de ? PL(so, T(q.q)) + P('…'.repeat(48)) + P('…'.repeat(48)) + P('…'.repeat(48))
+              : PL(so + 'Gợi ý đánh giá: ', T(q.hd), { c: XANH }) + P('Hoàn thành tốt: đạt đủ các ý. Hoàn thành: đạt ý chính, còn thiếu sót nhỏ. Cần hỗ trợ: chưa nêu được ý chính.', { i: true, sz: 22 });
           }
         }
       }
@@ -442,18 +459,24 @@ async function xuatCauHoiDocx(topicIds, cheDo) {
     return b;
   };
   try {
-    const tieuDe = (cheDo === 'kt' ? 'NGÂN HÀNG CÂU HỎI KIỂM TRA' : 'CÂU HỎI LUYỆN TẬP') + ' – TRÍ TUỆ NHÂN TẠO THCS';
-    const blob = await bankToDocx({ title: tieuDe, mc: [], tf: [], sa: [], _them: them, _phu: `Học tốt AI THCS – xuất ngày ${new Date().toLocaleDateString('vi-VN')}. Phương án được trộn lại; đáp án và lời giải ghi màu đỏ/xanh sau mỗi câu.` });
+    const tieuDe = (cheDo === 'kt' ? TIEU_DE_KT : 'CÂU HỎI LUYỆN TẬP') + (de ? '' : ' – ĐÁP ÁN, LỜI GIẢI') + ' – TRÍ TUỆ NHÂN TẠO THCS';
+    const blob = await bankToDocx({ title: tieuDe, mc: [], tf: [], sa: [], _them: them, _phu: `Học tốt AI THCS – xuất ngày ${new Date().toLocaleDateString('vi-VN')}. ${cheDo === 'kt' ? GHI_CHU_KT + ' ' : ''}${de ? 'Đáp án, lời giải ở tệp “Đáp án” kèm theo.' : 'Số thứ tự câu và phương án khớp với tệp “Câu hỏi”.'}` });
     return { blob, tong };
   } finally { LANG = old; TEX_DEC = old === 'en' ? '.' : ','; }
+}
+/* tải hai tệp: câu hỏi và đáp án */
+async function taiHaiTep(ids, cheDo, ten) {
+  const a = await xuatCauHoiDocx(ids, cheDo, 'de'), d = await xuatCauHoiDocx(ids, cheDo, 'da'), dau = cheDo === 'kt' ? 'DanhGia_AI_' : 'LuyenTap_AI_';
+  download(a.blob, `${dau}${ten}_CauHoi.docx`); await new Promise(r => setTimeout(r, 900)); download(d.blob, `${dau}${ten}_DapAn.docx`);
+  return a.tong;
 }
 /* khung chọn bài/chương + nút xuất (dùng trong 🔐 Quản trị) */
 function xuatCHHTML() {
   const opt = ALLT().map(t => isCH(t.id) ? `<option value="${t.id}">🏆 Cả chương: ${esc(tr(CH_TITLE[t.n]) || t.name.vi)}</option>` : `<option value="${t.id}">&nbsp;&nbsp;${esc(t.name.vi)}</option>`).join('');
   return `<fieldset class="fs" id="xcFs"><legend>📝 Xuất câu hỏi của phần mềm ra Word</legend>
-    <p class="note">Tải về toàn bộ câu hỏi của một bài hoặc cả chương, kèm <b>đáp án và lời giải</b>, để in phiếu học tập, ôn tập hoặc chỉnh sửa. <b>Luyện tập</b>: đủ 10 dạng câu hỏi; <b>Kiểm tra</b>: 3 phần theo CV 7991.</p>
+    <p class="note">Tải về toàn bộ câu hỏi của một bài hoặc cả chương, gồm <b>hai tệp</b>: câu hỏi (để in) và đáp án, lời giải. <b>Luyện tập</b>: 8 dạng câu hỏi và nhiệm vụ thực hành; <b>Đánh giá quá trình</b>: 3 phần trắc nghiệm và nhiệm vụ thực hành, có bảng đặc tả.</p>
     <div class="row"><select class="sel" id="xcT"><option value="ALL">📚 Tất cả các chương</option>${opt}</select>
-      <select class="sel" id="xcM"><option value="lt">📝 Câu hỏi LUYỆN TẬP (10 dạng)</option><option value="kt">🧪 Ngân hàng câu hỏi KIỂM TRA (3 phần)</option></select>
+      <select class="sel" id="xcM"><option value="lt">📝 Câu hỏi LUYỆN TẬP (8 dạng)</option><option value="kt">🧪 Ngân hàng câu hỏi ĐÁNH GIÁ QUÁ TRÌNH</option></select>
       <button class="btn main" id="xcGo">⬇ Xuất câu hỏi (.docx)</button></div></fieldset>`;
 }
 function xuatCHBind() {
@@ -464,9 +487,8 @@ function xuatCHBind() {
     const ids = v === 'ALL' ? TOPICS.map(t => t.id) : isCH(v) ? chTopics(v).map(t => t.id) : [v];
     go.disabled = true; const cu = go.textContent; go.textContent = '⏳ Đang tạo file…';
     try {
-      const { blob, tong } = await xuatCauHoiDocx(ids.filter(id => BANKS[id]), m);
-      const ten = v === 'ALL' ? 'AI_THCS' : isCH(v) ? 'Lop_' + v.slice(2) : slugId(topicName(v, 'vi'));
-      download(blob, (m === 'kt' ? 'NganHang_KiemTra_' : 'CauHoi_LuyenTap_') + ten + '.docx'); toast(`✔ Đã xuất ${tong} câu hỏi`);
+      const ten = v === 'ALL' ? 'THCS' : isCH(v) ? 'Lop_' + v.slice(2) : slugId(topicName(v, 'vi'));
+      const tong = await taiHaiTep(ids.filter(id => BANKS[id]), m, ten); toast(`✔ Đã xuất ${tong} câu hỏi`);
     } catch (e) { toast('✘ ' + e.message); }
     go.disabled = false; go.textContent = cu;
   };

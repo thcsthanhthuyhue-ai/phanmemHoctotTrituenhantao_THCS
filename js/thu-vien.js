@@ -422,7 +422,7 @@ function winMini(ov, on) { // thu nhỏ thành thanh nhỏ ở đáy màn hình;
 }
 function winBind(ov, close) { // gắn 3 nút cho một cửa sổ (modal hoặc màn hình toàn phần tự vẽ)
   const mn = ov.querySelector('.wmin'), mx = ov.querySelector('.wmax'), bk = ov.querySelector('.wback');
-  if (mn) mn.onclick = e => { e.stopPropagation(); winMini(ov, !ov.classList.contains('wmini')); };
+  if (mn) mn.onclick = e => { e.stopPropagation(); winMini(ov, !ov.classList.contains('wmini')); if (ov.id === 'exam' && typeof AC !== 'undefined' && AC.on && ov.classList.contains('wmini')) AC.away('mini'); }; // đang kiểm tra mà thu nhỏ bài thi = rời màn hình
   if (mx) mx.onclick = e => { e.stopPropagation(); if (ov.classList.contains('wmini')) return winMini(ov, false); ov.classList.toggle('wmaxi'); mx.textContent = ov.classList.contains('wmaxi') ? '❐' : '☐'; };
   if (bk) bk.onclick = e => { e.stopPropagation(); if (ov.classList.contains('wmini')) return winMini(ov, false); if (typeof ov._back === 'function' && ov._back() !== false) return; close(); };
   const head = ov.querySelector('.ph, .wtop'); if (head) head.addEventListener('click', e => { if (ov.classList.contains('wmini') && !e.target.closest('button')) winMini(ov, false); });
@@ -478,6 +478,9 @@ const LL = p => Array.isArray(p) ? L(p[0], p[1], p[1]) : L(p, p, p);
 const MC = (lv, q, o, e, img) => ({ lv, q: LL(q), o: o.map(LL), e: LL(e), ...(img ? { img } : {}) });
 const TF = (ctx, s, img) => ({ ctx: LL(ctx), s: s.map(([m, d, lv, e]) => [LL(m), d, lv, LL(e)]), ...(img ? { img } : {}) });
 const SA = (lv, type, a, q, e, img) => ({ lv, type, a: String(a), q: LL(q), e: LL(e), ...(img ? { img } : {}) });
+/* Trả lời ngắn dạng chọn ý đúng: học sinh ghi dãy số tăng dần (tối đa 4 chữ số). DS(mức, tình huống, [6 ý], 'dãy số', lời giải) */
+const DS = (lv, q, y, a, e) => SA(lv, 'set', a, `${q} ${/Chọn /.test(q) ? 'Ghi dãy số của các ý được chọn' : 'Chọn các ý đúng và ghi dãy số'} theo thứ tự tăng dần, viết liền.` + y.map((t, i) => `<br>(${i + 1}) ${t}`).join(''), e);
+const TL = (q, hd) => ({ q: LL(q), hd: LL(hd) }); // câu tự luận, nhiệm vụ thực hành: đề bài, gợi ý đánh giá
 const MT = (q, pairs) => ({ q: LL(q), pairs: pairs.map(([a, b]) => [LL(a), LL(b)]) });
 const FL = (q, a, bank) => ({ q: LL(q), a: [LL(a)], ...(bank ? { bank: bank.map(LL) } : {}) });
 const MS = (q, o, a) => ({ q: LL(q), o: o.map(LL), a });
@@ -503,7 +506,7 @@ const UI = {
   fillAll: L('Hãy nhập đủ Họ và tên, Số báo danh, Lớp, Trường.', 'Please fill in name, candidate number, class and school.', 'Remplis le nom, le numéro, la classe et l\'école.'),
   pickFromList: L('Hãy chọn tên của em trong danh sách gợi ý.', 'Please pick your name from the suggestions.', 'Choisis ton nom dans les suggestions.'),
   start: L('Bắt đầu', 'Start', 'Commencer'), cancel: L('Huỷ', 'Cancel', 'Annuler'), close: L('Đóng', 'Close', 'Fermer'), ok: L('Đồng ý', 'OK', 'OK'), back: L('Quay lại', 'Back', 'Retour'),
-  examInfo: L('23 câu · 7,0 điểm: Phần I – 12 câu nhiều lựa chọn (0,25 đ/câu); Phần II – 5 câu đúng sai (tối đa 0,5 đ/câu); Phần III – 6 câu trả lời ngắn (0,25 đ/câu).', '23 questions · 7.0 points: Part I – 12 multiple choice (0.25 each); Part II – 5 true/false (up to 0.5 each); Part III – 6 short answer (0.25 each).', '23 questions · 7,0 points : Partie I – 12 QCM (0,25 chacune) ; Partie II – 5 vrai/faux (jusqu\'à 0,5) ; Partie III – 6 réponses courtes (0,25 chacune).'),
+  examInfo: L('Kết quả quy về thang 10, dùng để nhận xét, đánh giá quá trình; không lấy điểm riêng (QĐ 2422/QĐ-BGDĐT).', 'Results are converted to a 10-point scale and used for feedback only.', 'Le résultat, ramené sur 10, sert uniquement au suivi des progrès.'),
   rulesTitle: L('Quy chế làm bài kiểm tra', 'Test rules', 'Règlement du contrôle'),
   rules: L(`<ol><li>Mỗi lần chỉ hiện <b>một câu</b>; phải trả lời xong mới sang câu tiếp, <b>không quay lại</b> câu đã làm.</li><li><b>Không rời khỏi màn hình làm bài</b> (chuyển ứng dụng, thu nhỏ hoặc không phóng to cửa sổ, <b>cửa sổ nổi</b>, chia đôi màn hình, mở cửa sổ khác). Nếu rời màn hình, hệ thống cảnh báo; sau <b>{g} giây</b> chưa quay lại sẽ <b>tự động thu bài</b> và chấm điểm tại thời điểm đó.</li><li>Trang web <b>không thể tự chặn</b> cuộc gọi, Zalo, Messenger hay thông báo. Trước khi làm bài, em phải bật <b>chế độ Không làm phiền</b> (xem hướng dẫn bên dưới).</li><li>Câu trả lời ngắn nhập bằng <b>bàn phím số trên màn hình</b> (0–9, dấu phẩy, dấu trừ).</li><li>Thời gian làm bài: <b>{m} phút</b>. Hết giờ hệ thống tự thu bài.</li></ol>`,
     `<ol><li>Only <b>one question</b> is shown at a time; you must answer it to go on, and you <b>cannot go back</b>.</li><li><b>Do not leave the test screen</b> (switching apps, minimising, split screen, other windows). If you leave, a warning appears; if you are not back within <b>{g} seconds</b>, the test is <b>submitted automatically</b> and marked at that moment.</li><li>A web page <b>cannot block</b> calls, Zalo, Messenger or notifications. Before starting, turn on <b>Do Not Disturb</b> (see below).</li><li>Time allowed: <b>{m} minutes</b>. When time is up the test is submitted.</li></ol>`,

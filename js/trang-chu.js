@@ -69,20 +69,22 @@ function xacNhanQuanTri() {
 /* bản xem trên màn hình: tiếng Việt, đủ đáp án và lời giải */
 function xemDe(B, m) {
   const v = o => (o && typeof o === 'object' && 'vi' in o) ? o.vi : o;
-  let h = previewGV({ mc: B.mc.map(q => ({ ...q, q: v(q.q), o: q.o.map(v), e: v(q.e) })), tf: B.tf.map(q => ({ ...q, ctx: v(q.ctx), s: q.s.map(x => [v(x[0]), x[1], x[2], v(x[3])]) })), sa: B.sa.map(q => ({ ...q, q: v(q.q), e: v(q.e) })) });
-  return h + (m === 'lt' ? '<p class="note">Các dạng ghép cột, điền khuyết, nhiều đáp án, sắp xếp, phân loại: xem trong file Word.</p>' : '');
+  const g = p => m === 'kt' ? B[p].filter(q => !q.lt) : B[p].filter(q => !q.kt);
+  let h = (B.yc ? `<p class="note"><b>Yêu cầu cần đạt:</b> ${esc(B.yc)}.</p>` : '') + previewGV({ mc: g('mc').map(q => ({ ...q, q: v(q.q), o: q.o.map(v), e: v(q.e) })), tf: g('tf').map(q => ({ ...q, ctx: v(q.ctx), s: q.s.map(x => [v(x[0]), x[1], x[2], v(x[3])]) })), sa: g('sa').map(q => ({ ...q, q: v(q.q), e: v(q.e) })) });
+  h += `<div class="gvprev"><div class="part-h">Tự luận, nhiệm vụ thực hành</div>${B.tl.map(q => `<div class="qq rv"><p class="qt">${esc(v(q.q))}</p><div class="explain">Gợi ý đánh giá: ${esc(v(q.hd))}</div></div>`).join('')}</div>`;
+  return h + (m === 'lt' ? '<p class="note">Các dạng ghép cột, điền khuyết, nhiều đáp án, sắp xếp, phân loại: xem trong tệp Word.</p>' : '');
 }
 async function ketXuatDe(id, m) {
   if (!await xacNhanQuanTri()) return;
   const ids = isCH(id) ? chTopics(id).map(t => t.id) : [id], ten = isCH(id) ? 'Lớp ' + id.slice(2) : `Lớp ${khoiCua(id)} – ` + topicName(id, 'vi');
-  const dem = ids.reduce((s, x) => s + (m === 'kt' ? ['mc', 'tf', 'sa'] : ['mc', 'tf', 'sa', 'mt', 'fl', 'ms', 'od', 'cl']).reduce((a, p) => a + ((BANKS[x] || {})[p] || []).length, 0), 0);
-  modal('kxBox', '🔒 Kết xuất đề – ' + esc(ten), `<p><b>${dem} câu</b> ${m === 'kt' ? 'kiểm tra (3 phần)' : 'luyện tập (8 dạng)'}, kèm đáp án và lời giải để kiểm duyệt.</p>${ids.map(x => `<details class="kxd" ${ids.length === 1 ? 'open' : ''} data-x="${x}"><summary>${esc(topicName(x, 'vi'))}</summary><div></div></details>`).join('')}`,
-    `<button class="btn ghost" onclick="closeModal('kxBox')">Đóng</button><button class="btn main" id="kxDoc">⬇ Tải Word (.docx)</button>`);
+  const dem = ids.reduce((s, x) => s + ['mc', 'tf', 'sa', 'tl'].concat(m === 'kt' ? [] : ['mt', 'fl', 'ms', 'od', 'cl']).reduce((a, p) => a + cauXuat(x, p, m).length, 0), 0);
+  modal('kxBox', '🔒 Kết xuất đề – ' + esc(ten), `<p><b>${dem} câu</b> ${m === 'kt' ? 'đánh giá quá trình' : 'luyện tập'}, kèm đáp án và lời giải để kiểm duyệt. Khi tải Word, máy tải <b>hai tệp</b>: câu hỏi và đáp án.</p>${ids.map(x => `<details class="kxd" ${ids.length === 1 ? 'open' : ''} data-x="${x}"><summary>${esc(topicName(x, 'vi'))}</summary><div></div></details>`).join('')}`,
+    `<button class="btn ghost" onclick="closeModal('kxBox')">Đóng</button><button class="btn main" id="kxDoc">⬇ Tải 2 tệp Word (.docx)</button>`);
   const mo = d => { if (d.open && !d.lastElementChild.innerHTML) { const B = BANKS[d.dataset.x]; d.lastElementChild.innerHTML = xemDe(B, m); } };
   $$('#kxBox .kxd').forEach(d => { d.ontoggle = () => mo(d); mo(d); });
   $('#kxDoc').onclick = async e => { const b = e.target; b.disabled = true; b.textContent = '⏳ Đang tạo file…';
-    try { const { blob, tong } = await xuatCauHoiDocx(ids, m); download(blob, `${m === 'kt' ? 'KiemTra' : 'LuyenTap'}_AI_${isCH(id) ? 'Lop' + id.slice(2) : id}.docx`); toast(`✔ Đã kết xuất ${tong} câu hỏi`); } catch (x) { toast('✘ ' + x.message); }
-    b.disabled = false; b.textContent = '⬇ Tải Word (.docx)'; };
+    try { const tong = await taiHaiTep(ids, m, isCH(id) ? 'Lop' + id.slice(2) : id); toast(`✔ Đã kết xuất ${tong} câu hỏi`); } catch (x) { toast('✘ ' + x.message); }
+    b.disabled = false; b.textContent = '⬇ Tải 2 tệp Word (.docx)'; };
 }
 const veNha = t => `<div class="navbar8"><button class="btn ghost" data-go="home">⬅ Trang chủ</button><h2>${t}</h2></div>`;
 const tabKhoi = v => `<div class="ktab">${KHOI().map(k => `<button class="${HV.k === k ? 'on' : ''}" data-k="${k}" data-v="${v}">Lớp ${k}</button>`).join('')}</div>`;
@@ -109,9 +111,9 @@ function trangChonBai(v) {
   const K = KP[HV.k], on = v === 'on', m = on ? 'p' : 'x';
   const info = on
     ? `<div class="info8 g">📝 <b>Luyện tập</b>: được <b>xem lại tài liệu, sơ đồ tư duy</b>, có đáp án và lời giải ngay sau mỗi câu. 8 dạng: nhiều lựa chọn · đúng sai · trả lời ngắn · ghép cột · điền khuyết · chọn nhiều đáp án · sắp xếp thứ tự · phân loại (kéo thả). Không tính điểm thi.</div>`
-    : `<div class="info8 r">🧪 <b>Kiểm tra</b>: làm bài <b>độc lập, không dùng tài liệu</b>; có <b>chống gian lận</b> (toàn màn hình, rời màn hình quá thời gian cho phép sẽ tự thu bài, mỗi lần một câu, không quay lại). <b>Chấm theo thang điểm 10</b>; kết quả gửi về cho giáo viên ngay khi nộp bài.</div>`;
+    : `<div class="info8 r">🧪 <b>Kiểm tra</b>: làm bài <b>độc lập, không dùng tài liệu</b>; có <b>chống gian lận</b> (toàn màn hình, rời màn hình quá thời gian cho phép sẽ tự thu bài, mỗi lần một câu, không quay lại). Kết quả quy về <b>thang 10</b>, gửi cho giáo viên ngay khi nộp bài, dùng để nhận xét, đánh giá quá trình; <b>không lấy điểm riêng</b> (QĐ 2422/QĐ-BGDĐT).</div>`;
   return veNha(on ? '📝 Luyện tập' : '🧪 Kiểm tra') + tabKhoi(v) + info + `<div class="lbgrid">
-    <button class="lb all" data-${m}="CH${HV.k}"><span>🏆</span><b>${on ? 'Luyện tập' : 'Kiểm tra'} tổng hợp Lớp ${HV.k}</b><small>Trộn câu hỏi từ cả 12 bài</small></button>
+    <button class="lb all" data-${m}="CH${HV.k}"><span>🏆</span><b>${on ? 'Luyện tập' : 'Đánh giá quá trình'} tổng hợp Lớp ${HV.k}</b><small>Trộn câu hỏi từ cả 12 bài</small></button>
     ${K.bai.map(b => `<button class="lb" data-${m}="L${HV.k}B${b.so}"><span>${b.ic}</span><b>Bài ${b.so}. ${esc(b.ten)}</b><small>${on ? 'Luyện tập có lời giải' : 'Kiểm tra bài'}</small></button>`).join('')}</div>
     <div class="ketxuat"><div><b>🔒 Kết xuất đề ${on ? 'luyện tập' : 'kiểm tra'} để kiểm duyệt</b><small>Dành cho quản trị: xem hoặc tải Word toàn bộ câu hỏi kèm đáp án, lời giải. Cần mật khẩu quản trị.</small></div>
       <select class="sel" id="kxT"><option value="CH${HV.k}">Cả Lớp ${HV.k} (12 bài)</option>${K.bai.map(b => `<option value="L${HV.k}B${b.so}">Bài ${b.so}. ${esc(b.ten)}</option>`).join('')}</select><button class="btn main" id="kxGo" data-m="${on ? 'lt' : 'kt'}">🔒 Kết xuất đề</button></div>
@@ -186,13 +188,13 @@ const _goHome0 = goHome;
 goHome = function () { HV.v = 'home'; _goHome0(); };
 function banQuyen() {
   const n = KHOI().reduce((s, k) => s + KP[k].bai.length, 0);
-  let q = 0, img = 0; Object.keys(BANKS).filter(id => /^L\dB/.test(id)).forEach(id => ['mc', 'tf', 'sa'].forEach(p => BANKS[id][p].forEach(x => { q++; if (x.img) img++; })));
+  let q = 0; Object.keys(BANKS).filter(id => /^L\dB/.test(id)).forEach(id => ['mc', 'tf', 'sa'].forEach(p => { q += BANKS[id][p].length; }));
   modal('crBox', '© Bản quyền – Học tốt AI THCS', `<div class="help">
     <p><b>Tên phần mềm:</b> Học tốt AI THCS.</p>
     <p><b>Đề tài:</b> Học tốt Trí tuệ nhân tạo từ lớp 6 đến lớp 9.</p>
     <p><b>Nhóm tác giả:</b> Phạm Văn Giáp (THCS Phú Hồ), Nguyễn Văn Cần (THCS Thanh Thủy), Lê Thị Lệ Mỹ (THCS Hùng Vương).</p>
     <p><b>Cộng tác viên:</b> NGƯT. ThS. Lê Thanh Sơn (Chuyên viên Sở GD&amp;ĐT), NGƯT. ThS. Nguyễn Thị Ánh Hà (THPT Nguyễn Trường Tộ), ThS. Phan Văn Công (Hiệu trưởng THCS Thanh Thủy), Cử nhân Tin học Trần Duy Chung (Phó Hiệu trưởng THCS Thanh Thủy), ThS. Lê Văn Quý (Phó Hiệu trưởng THCS Thanh Thủy), Hồ Phúc Quang (Hiệu trưởng THCS Hùng Vương), Phùng Hữu Kim Quân (học viên cao học chuyên ngành Tin học, Phó Hiệu trưởng THCS Thanh Thủy), Cử nhân Tin học Lê Duy Anh Sơn (THCS Mỹ Thượng), Võ Khôi Nguyên (học sinh THCS Thanh Thủy), Phan Văn Hậu (học sinh THCS Thanh Thủy).</p>
     <p><b>Đơn vị:</b> THCS Phú Hồ – THCS Thanh Thủy – THCS Hùng Vương – Thành phố Huế. Năm 2026.</p>
-    <p><b>Nội dung:</b> Trí tuệ nhân tạo lớp 6 – 9: ${n} bài có sơ đồ tư duy; ${q} câu hỏi kiểm tra (${Math.round(img / Math.max(q, 1) * 100)}% có hình), thêm 5 dạng ôn tập mỗi bài; song ngữ Việt – Anh; Rung chuông vàng; 3000 thẻ tương tác.</p>
+    <p><b>Nội dung:</b> Trí tuệ nhân tạo lớp 6 – 9: ${n} bài có sơ đồ tư duy; ${q} câu trắc nghiệm, thêm 5 dạng luyện tập và nhiệm vụ thực hành ở mỗi bài; song ngữ Việt – Anh; Rung chuông vàng; 3000 thẻ tương tác.</p>
     <p class="note">Mọi quyền thuộc về nhóm tác giả. Được phép sử dụng miễn phí cho mục đích giáo dục, giữ nguyên dòng bản quyền.</p></div>`, `<button class="btn main" onclick="closeModal('crBox')">Đóng</button>`, true);
 }

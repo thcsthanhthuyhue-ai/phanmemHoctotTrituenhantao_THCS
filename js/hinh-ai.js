@@ -16,7 +16,7 @@
      ai_card   – thẻ tương tác được giơ lên                    so: số thẻ, len: 'A'|'B'|'C'|'D' (chữ ở phía trên)
      ai_photo  – bức ảnh nhóm trước cổng trường (dữ liệu cá nhân trong ảnh)
      ai_map    – bản đồ gợi ý đường đi có biển cấm / đoạn ngập   ghi: chú thích
-     ai_loop   – vòng lặp của tính năng gợi ý video (hình động)
+     ai_loop   – vòng lặp của tính năng gợi ý video 
    ===================================================================== */
 const AIW = (w, h, bg = '#fff5f9') => svgOpen(w, h) + `<rect width="${w}" height="${h}" rx="14" fill="${bg}"/>`;
 const aiT = (x, y, t, o = {}) => `<text x="${x}" y="${y}" font-size="${o.s || 15}" font-weight="${o.b ? 700 : 400}" fill="${o.c || '#1d2433'}" text-anchor="${o.a || 'middle'}"${o.st ? ` font-style="italic"` : ''}>${esc(String(t))}</text>`;
@@ -53,8 +53,8 @@ IMGK.ai_flow = ({ s: st = [], an = 0, t = '', video }) => {
     const x = 10 + i * (bw + gap), hid = an === i + 1;
     const anim = video ? `<animate attributeName="fill" values="#fff;#fff;#ffe082;#c8e6c9;#c8e6c9" keyTimes="0;${(i / n).toFixed(2)};${((i + .5) / n).toFixed(2)};${((i + 1) / n).toFixed(2)};1" dur="${n * 1.4}s" repeatCount="indefinite"/>` : '';
     s += `<rect x="${x}" y="${y}" width="${bw}" height="96" rx="12" fill="${hid ? '#fff3e0' : '#fff'}" stroke="${hid ? '#ff8f00' : '#ec407a'}" stroke-width="2.5"${hid ? ' stroke-dasharray="6 4"' : ''}>${anim}</rect>`;
-    s += aiNum(x + 16, y + 16, i + 1, hid ? '#ff8f00' : '#880e4f');
-    s += hid ? aiT(x + bw / 2, y + 62, '?', { s: 34, b: 1, c: '#ff8f00' }) : aiWrap(x + bw / 2, y + 56, lb, Math.max(8, Math.floor(bw / 7.6)), { s: 13 });
+    s += aiNum(x + 12, y + 10, i + 1, hid ? '#ff8f00' : '#880e4f');
+    s += hid ? aiT(x + bw / 2, y + 62, '?', { s: 34, b: 1, c: '#ff8f00' }) : aiWrap(x + bw / 2, y + 60, lb, Math.max(8, Math.floor(bw / 7.6)), { s: 13 });
     if (i < n - 1) s += `<path d="M${x + bw + 4} ${y + 48} h${gap - 10}" stroke="#880e4f" stroke-width="3"/><path d="M${x + bw + gap - 4} ${y + 48} l-8 -6 v12z" fill="#880e4f"/>`;
   });
   return s + '</svg>';
@@ -77,7 +77,7 @@ IMGK.ai_bar = ({ l = [], v = [], t = '', u = '' }) => {
     const h = val / mx * 150, x = x0 + i * bw + bw * .18;
     s += `<rect x="${x}" y="${y0 - h}" width="${bw * .64}" height="${h}" rx="4" fill="${i === n - 1 ? '#ff8f00' : '#ec407a'}"/>` + aiT(x + bw * .32, y0 - h - 6, val, { s: 13, b: 1 }) + aiT(x + bw * .32, y0 + 18, l[i], { s: 12.5 });
   });
-  return s + aiT(14, 44, u, { s: 12, a: 'start', c: '#5b6478' }) + '</svg>';
+  return s + aiT(10, 32, u, { s: 12, a: 'start', c: '#5b6478' }) + '</svg>';
 };
 
 /* 5. Bảng số liệu */
@@ -86,13 +86,13 @@ IMGK.ai_table = ({ h = [], r = [], t = '' }) => {
   let s = AIW(560, H, '#fff');
   if (t) s += aiT(280, 23, t, { s: 15, b: 1, c: '#880e4f' });
   h.forEach((c, j) => { s += `<rect x="${10 + j * cw}" y="${top}" width="${cw}" height="${rh}" fill="#c2185b" stroke="#fff"/>` + aiT(10 + j * cw + cw / 2, top + 20, c, { s: 13, b: 1, c: '#fff' }); });
-  r.forEach((row, i) => row.forEach((c, j) => { s += `<rect x="${10 + j * cw}" y="${top + rh * (i + 1)}" width="${cw}" height="${rh}" fill="${i % 2 ? '#fff6fa' : '#fff'}" stroke="#f6d3e0"/>` + aiT(10 + j * cw + cw / 2, top + rh * (i + 1) + 20, c, { s: 13 }); }));
+  r.forEach((row, i) => row.forEach((c, j) => { s += `<rect x="${10 + j * cw}" y="${top + rh * (i + 1)}" width="${cw}" height="${rh}" fill="${i % 2 ? '#fff6fa' : '#fff'}" stroke="#f6d3e0"/>` + aiT(10 + j * cw + cw / 2, top + rh * (i + 1) + 20, c, { s: Math.min(13, Math.max(10, (cw - 10) / (String(c).length * .5))) }); }));
   return s + '</svg>';
 };
 
 /* 6. Thẻ thông tin ứng dụng */
 IMGK.ai_app = ({ ten = '', icon = '📱', r = [], nen = '#ffffff' }) => {
-  const H = 70 + r.length * 30;
+  const H = 82 + r.length * 30;
   let s = AIW(560, H, '#eef3fb') + `<rect x="10" y="10" width="540" height="${H - 20}" rx="14" fill="${nen}" stroke="#f4b6cc" stroke-width="2"/>`;
   s += `<text x="44" y="52" font-size="34" text-anchor="middle">${icon}</text>` + aiT(74, 46, ten, { s: 18, b: 1, c: '#880e4f', a: 'start' });
   r.forEach((ln, i) => { s += aiT(36, 84 + i * 30, '• ' + ln, { s: 14, a: 'start' }); });
@@ -123,13 +123,15 @@ IMGK.ai_conf = ({ vat = '🍏', l = [], v = [], cap = 'Ảnh mới đưa vào m�
   s += aiT(190, 30, 'Kết quả của mô hình (độ tự tin):', { s: 14, b: 1, a: 'start', c: '#880e4f' });
   l.forEach((lb, k) => {
     const y = 50 + k * 40, w = 250 * v[k] / 100;
-    s += aiT(190, y + 20, lb, { s: 14, b: 1, a: 'start' }) + `<rect x="270" y="${y + 4}" width="250" height="22" rx="6" fill="#e3ebf6"/><rect x="270" y="${y + 4}" width="${w}" height="22" rx="6" fill="${v[k] === Math.max(...v) ? '#ff8f00' : '#90a4ae'}"/>` + aiT(526, y + 21, v[k] + '%', { s: 13, b: 1, a: 'end' });
+    s += aiT(190, y + 20, lb, { s: lb.length > 10 ? 11.5 : 14, b: 1, a: 'start' }) + `<rect x="270" y="${y + 4}" width="250" height="22" rx="6" fill="#e3ebf6"/><rect x="270" y="${y + 4}" width="${w}" height="22" rx="6" fill="${v[k] === Math.max(...v) ? '#ff8f00' : '#90a4ae'}"/>` + aiT(526, y + 21, v[k] + '%', { s: 13, b: 1, a: 'end' });
   });
   return s + '</svg>';
 };
 
 /* 10. Các lớp dữ liệu huấn luyện */
-IMGK.ai_train = ({ c = [], t = 'Dữ liệu dùng để huấn luyện mô hình' }) => {
+/* loi = 1: mẫu thứ hai của lớp đầu bị mờ, lớp thứ hai có mẫu ghi nhầm tên */
+IMGK.ai_train = ({ c = [], loi = 0, t = 'Dữ liệu dùng để huấn luyện mô hình' }) => {
+  if (loi) return hinhDuLieuLoi(t);
   const H = 46 + c.length * 62;
   let s = AIW(560, H) + aiT(280, 26, t, { s: 15, b: 1, c: '#880e4f' });
   c.forEach(([ten, ic, so], k) => {
@@ -168,13 +170,18 @@ IMGK.ai_map = ({ ghi = 'Đường AI gợi ý: nhanh hơn 4 phút', vat = '⛔' 
   return s + '</svg>';
 };
 
-/* 14. Vòng lặp của tính năng gợi ý video (hình động) */
+/* 14. Vòng lặp của tính năng gợi ý video  */
+function hinhDuLieuLoi(t) {
+  const O = [['🍎', 'Táo', 0], ['🍎', 'Táo', 1], ['🍌', 'Chuối', 0], ['🍌', 'Cam', 0], ['🍊', 'Cam', 0], ['🍊', 'Táo', 1]];
+  let s = AIW(560, 190) + '<defs><filter id="mo8" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="4.5"/></filter></defs>' + aiT(280, 26, t, { s: 15, b: 1, c: '#880e4f' });
+  O.forEach(([ic, ten, mo], i) => { const x = 14 + i * 90; s += `<rect x="${x}" y="42" width="82" height="132" rx="10" fill="#fff" stroke="#f4b6cc" stroke-width="2"/><text x="${x + 41}" y="108" font-size="46" text-anchor="middle"${mo ? ' filter="url(#mo8)"' : ''}>${ic}</text><rect x="${x + 8}" y="134" width="66" height="28" rx="6" fill="#fce4ec"/>` + aiT(x + 41, 154, ten, { s: 15, b: 1 }); });
+  return s + '</svg>';
+}
 IMGK.ai_loop = () => {
   const st = ['Dữ liệu em để lại (video đã xem, giờ xem)', 'AI tìm điểm giống với điều em thích', 'Gợi ý, tự động phát video tiếp theo', 'Em xem thêm → thêm dữ liệu'];
   const P = [[280, 46], [470, 125], [280, 204], [90, 125]];
   let s = AIW(560, 250) + `<ellipse cx="280" cy="125" rx="190" ry="79" fill="none" stroke="#f4b6cc" stroke-width="4" stroke-dasharray="8 6"/>`;
-  st.forEach((t, i) => { const [x, y] = P[i]; s += `<rect x="${x - 88}" y="${y - 30}" width="176" height="60" rx="12" fill="#fff" stroke="#ec407a" stroke-width="2"/>` + aiWrap(x, y, t, 24, { s: 12.5 }) + aiNum(x - 80, y - 26, i + 1); });
-  s += `<circle r="9" fill="#ff8f00"><animateMotion dur="6s" repeatCount="indefinite" path="M280 46 A190 79 0 0 1 470 125 A190 79 0 0 1 280 204 A190 79 0 0 1 90 125 A190 79 0 0 1 280 46"/></circle>`;
+  st.forEach((t, i) => { const [x, y] = P[i]; s += `<rect x="${x - 88}" y="${y - 30}" width="176" height="60" rx="12" fill="#fff" stroke="#ec407a" stroke-width="2"/>` + aiWrap(x + 4, y + 2, t, 22, { s: 12.5 }) + aiNum(x - 84, y - 30, i + 1); });
   return s + '</svg>';
 };
 

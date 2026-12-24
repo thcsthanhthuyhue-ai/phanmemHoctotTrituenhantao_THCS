@@ -146,3 +146,19 @@ table.sn td{padding:6px 10px}
 .mkhop>.mknut{position:absolute;right:5px;top:50%;transform:translateY(-50%);min-height:36px;min-width:82px;padding:4px 8px;border:0;border-radius:8px;background:#fde4ee;color:#880e4f;font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
 .mkhop>.mknut:focus-visible{outline:3px solid #ffd23f}
 input::-ms-reveal,input::-ms-clear{display:none}
+
+/* ===== CỠ CHỮ CÂU HỎI: tối thiểu 16 pt (21,33 px) ở mọi màn hình ===== */
+:root{--cau:max(16pt,21.4px)}
+.qq .qt,.qq .mcopts button,.tf td.s,.flq,.odb,.wbank span,.odseq,.quiz .opts button{font-size:var(--cau);line-height:1.5}
+.gvprev .qq,.gvprev .qq p,.gvprev .qq div{font-size:var(--cau)}
+.mt .mtsel,.mt .clsel,.flsel,.flin{font-size:var(--cau);max-width:100%}
+.mcopts button .L{min-width:30px}
+.tf .yn button{font-size:var(--cau);min-width:86px;min-height:48px}
+.qq .explain,.explain.big,.mt td,.fb.info{font-size:var(--cau);line-height:1.5}.qq .explain .lv{font-size:16px}
+.sa .lbl{font-size:var(--cau)}.sa input{font-size:28px;width:180px}.boxes span{width:36px;height:46px;font-size:26px}
+.part-h{font-size:19px}.part-h small{font-size:16px}
+.pj-q,.pj-o,.pj-tf li,#ttDK .pj-q,#ttDK .pj-o,.pj-q.tfy,#ttDK .pj-q.tfy{font-size:clamp(22px,2.4vw,34px)}
+@media(max-width:760px){.tf tr{display:block;border-top:1px solid #eee;padding:8px 0}.tf td{display:block;border:0;padding:4px 2px}.tf .yn button{flex:1}.mt td.mtc{min-width:0}.mt .mtsel,.mt .clsel{width:100%}}
+/* điện thoại: giữ hình đủ lớn để đọc được chữ trong hình, vuốt ngang để xem hết */
+@media(max-width:600px){.qq .qimg{overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}.qq .qimg>svg{width:560px!important;max-width:none!important;height:auto}.qq .qimg::after{content:'↔ Vuốt ngang để xem hết hình';display:block;position:sticky;left:0;width:calc(100vw - 80px);font-size:14px;color:#6b5a72}}
+.ms .opt .L{min-width:58px}

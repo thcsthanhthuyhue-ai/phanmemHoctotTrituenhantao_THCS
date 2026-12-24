@@ -8,24 +8,29 @@
      hinh: { k: 'ai_flow', … }                                                    – hình minh hoạ (tuỳ chọn)
      mc, tf, sa: câu hỏi nhiều lựa chọn / đúng sai / trả lời ngắn (song ngữ ['vi', 'en'])
      mt, fl, ms, od, cl: dạng ôn tập thêm (ghép cột, điền khuyết, nhiều đáp án, sắp xếp, phân loại)
+     yc: mã và nội dung yêu cầu cần đạt (QĐ 2422/QĐ-BGDĐT);  tl: câu tự luận, nhiệm vụ thực hành
+     kt: { tf, sa } câu chỉ dùng khi kiểm tra; boOD, boCL: không lấy bài sắp xếp, phân loại làm câu kiểm tra
    ===================================================================== */
 window.KP = window.KP || {};
 function themKhoi(k) {
   const so = k.so;
   KP[so] = { so, ten: k.ten, bai: k.bai };
   themChuong({ so, thuMuc: 'lop' + so, ten: L(k.ten, k.en || k.ten, k.en || k.ten),
-    kiemTra: { name: L(`Kiểm tra tổng hợp Lớp ${so} (12 bài)`, `Grade ${so} review test (12 lessons)`, `Contrôle de synthèse – niveau ${so}`), desc: L(`Câu hỏi trộn ngẫu nhiên từ cả 12 bài AI lớp ${so}.`, `Questions mixed from all 12 grade ${so} AI lessons.`, `Questions mélangées des 12 leçons.`) },
+    kiemTra: { name: L(`Tổng hợp Lớp ${so} (12 bài)`, `Grade ${so} review test (12 lessons)`, `Contrôle de synthèse – niveau ${so}`), desc: L(`Câu hỏi trộn ngẫu nhiên từ cả 12 bài AI lớp ${so}.`, `Questions mixed from all 12 grade ${so} AI lessons.`, `Questions mélangées des 12 leçons.`) },
     bai: k.bai.map(b => ({ id: `L${so}B${b.so}`, icon: b.ic || '🤖', name: L(`Bài ${b.so}. ${b.ten}`, `Lesson ${b.so}. ${b.en || b.ten}`, `Leçon ${b.so}. ${b.en || b.ten}`), desc: L(b.nho || '', b.nho || '', b.nho || '') })) });
   k.bai.forEach(b => {
-    const arr = v => v ? (Array.isArray(v) ? v : [v]) : [];
-    BANKS[`L${so}B${b.so}`] = { mc: arr(b.mc), tf: arr(b.tf), sa: arr(b.sa), mt: arr(b.mt), fl: arr(b.fl), ms: arr(b.ms), od: arr(b.od), cl: arr(b.cl) };
-    BANKS[`L${so}B${b.so}`].mc.forEach(q => { if (q.a === undefined) q.a = 0; });
-    ['mc', 'tf', 'sa'].forEach(p => BANKS[`L${so}B${b.so}`][p].forEach(q => q.tay = 1)); // câu soạn trực tiếp theo sách giáo khoa
-    boSungBai(BANKS[`L${so}B${b.so}`], b, so);
-    /* câu đúng sai chưa có hình: dùng hình minh hoạ của bài làm hình quan sát (cùng chủ đề bài học) */
-    if (b.hinh) BANKS[`L${so}B${b.so}`].tf.forEach(t => { if (!t.img) t.img = b.hinh; });
+    const arr = v => v ? (Array.isArray(v) ? v : [v]) : [], id = `L${so}B${b.so}`;
+    const B = BANKS[id] = { mc: arr(b.mc), tf: arr(b.tf), sa: arr(b.sa), mt: arr(b.mt), fl: arr(b.fl), ms: arr(b.ms), od: arr(b.od), cl: arr(b.cl), tl: arr(b.tl), yc: b.yc || '' };
+    B.mc.forEach(q => { if (q.a === undefined) q.a = 0; });
+    ['mc', 'tf', 'sa'].forEach(p => B[p].forEach(q => q.tay = 1)); // câu soạn trực tiếp theo sách giáo khoa
+    B.sa.forEach(q => { if (q.type === 'set') q.lt = 1; });
+    cauDanhGia(B, b, so);
+    /* phương án, nhận định luôn có dấu kết câu */
+    B.mc.forEach(q => q.o.forEach(dauKetCau)); B.tf.forEach(q => q.s.forEach(s => dauKetCau(s[0])));
+    B.ms.forEach(q => q.o.forEach(dauKetCau)); ['mt', 'od', 'cl'].forEach(p => B[p].forEach(q => dauKetCau(q.q))); B.ms.forEach(q => { if (!/[.?!:]$/.test(q.q.vi)) { q.q.vi += ':'; if (q.q.en) q.q.en += ':'; } });
   });
 }
+const dauKetCau = o => { ['vi', 'en', 'fr'].forEach(l => { if (o && typeof o[l] === 'string' && !/^\.\w/.test(o[l]) && !/[.?!…][”"’)]?$/.test(o[l].trim())) o[l] = o[l].trim() + '.'; }); };
 const BAI = b => b;
 /* có bản tiếng Anh thật (không phải bản sao tiếng Việt) – dùng cho phần song ngữ */
 const coTiengAnh = it => { const q = it.q || it.ctx; return !!(q && q.en && q.en !== q.vi); };
@@ -69,50 +74,34 @@ function soDoTuDuy(goc, nhanh) {
 }
 
 /* =====================================================================
-   BỔ SUNG CÂU HỎI CHO ĐỦ ĐỀ 23 CÂU MỖI BÀI (CV 7991: 12 nhiều lựa chọn – 5 đúng sai – 6 trả lời ngắn)
-   Câu bổ sung được SINH TỰ ĐỘNG, CỐ ĐỊNH (cùng hạt giống → mọi máy giống nhau) từ chính nội dung bài:
-   sơ đồ tư duy, bài ghép cột, sắp xếp, phân loại, chọn nhiều đáp án. Không cần mạng.
+   HAI KHO CÂU HỎI TRONG MỖI BÀI
+   - lt = 1: chỉ dùng khi Luyện tập;  kt = 1: chỉ dùng khi Kiểm tra (học sinh chưa gặp lúc luyện tập);
+     không đánh dấu: dùng cho cả hai.
+   - nhom: các câu dựng từ cùng một dữ liệu; mỗi đề chỉ lấy 1 câu trong một nhóm.
+   Câu dành riêng cho kiểm tra: 1 câu đúng sai, 1 câu trả lời ngắn soạn theo yêu cầu cần đạt (b.kt) và các câu
+   dựng từ bài ghép cột, phân loại, sắp xếp. Thứ tự trộn cố định: mọi máy tạo ra câu giống nhau.
    ===================================================================== */
-const CAN = { mc: 12, tf: 5, sa: 6 };
 IMGK.ai_sodo = ({ g = '', n = [] }) => soDoTuDuy(g, n);
+const NGAN_HANG = 2; // tăng số này khi đổi thứ tự hoặc số lượng câu trong ngân hàng
 function sinhRng(seed) { let s = seed | 0; return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-function boSungBai(B, b, so) {
+function cauDanhGia(B, b, so) {
   const R = sinhRng(so * 1000 + b.so * 37 + 11), tron = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const vi = x => (x && typeof x === 'object' && 'vi' in x) ? x.vi : String(x);
-  const nh = (b.tt && b.tt[1]) || [], la = []; nh.forEach((n, i) => n.slice(1).forEach(t => la.push([i, t])));
-  const mt = B.mt[0], od = B.od[0], cl = B.cl[0], ms = B.ms[0];
-  const dsOD = od ? od.o.map(vi) : [], qOD = od ? vi(od.q).replace(/^Sắp xếp\s*/i, '').replace(/\.$/, '') : '';
-  const mc = [], tf = [], sa = [];
-  /* ---- nhiều lựa chọn ---- */
-  if (mt) { const ps = mt.pairs.map(p => [vi(p[0]), vi(p[1])]); tron(ps.map((_, i) => i)).forEach(i => { const sai = tron([...new Set(ps.map(p => p[1]))].filter(x => x !== ps[i][1])).slice(0, 3); if (sai.length < 3) return;
-    mc.push(MC('B', `${vi(mt.q).replace(/\.$/, '')}: "${ps[i][0]}" tương ứng với`, [ps[i][1]].concat(sai), `"${ps[i][0]}" – "${ps[i][1]}".`)); }); }
-  if (cl) cl.g.forEach((g, k) => { const cua = cl.o.filter(o => o[1] === k).map(o => vi(o[0])), khac = cl.o.filter(o => o[1] !== k).map(o => vi(o[0])); if (!cua.length || khac.length < 3) return;
-    cua.forEach(c => mc.push(MC('H', `${vi(cl.q).replace(/\?$/, '')} – mục nào thuộc nhóm "${vi(g)}"?`, [c].concat(tron(khac).slice(0, 3)), `Nhóm "${vi(g)}": ${cua.join('; ')}.`))); });
-  if (dsOD.length >= 4) [1, 2].forEach(z => { const k = Math.min(dsOD.length, z === 1 ? 2 : dsOD.length - 1) - 1; const sai = tron(dsOD.filter((_, i) => i !== k)).slice(0, 3);
-    mc.push(MC('H', `Sơ đồ thể hiện ${qOD}. Bước bị che (số ${k + 1}) là`, [dsOD[k]].concat(sai), `Thứ tự đúng: ${dsOD.join(' → ')}.`, { k: 'ai_flow', s: dsOD.slice(0, 6), an: k + 1 })); });
-  tron(nh.map((_, i) => i)).forEach(i => { const cua = nh[i].slice(1), khac = [...new Set(la.filter(l => l[0] !== i).map(l => l[1]))]; if (!cua.length || khac.length < 3) return;
-    const an = nh.map((n, j) => j === i ? [n[0]].concat(n.slice(1).map(() => '❓')) : n);
-    mc.push(MC('H', `Quan sát sơ đồ tư duy "${b.tt[0]}". Các ý của nhánh "${nh[i][0]}" đang bị che. Ý nào thuộc nhánh này?`, [cua[Math.floor(R() * cua.length)]].concat(tron(khac).slice(0, 3)), `Nhánh "${nh[i][0]}": ${cua.join('; ')}.`, { k: 'ai_sodo', g: b.tt[0], n: an })); });
-  nh.forEach((n, i) => { const cua = n.slice(1), khac = [...new Set(la.filter(l => l[0] !== i).map(l => l[1]))]; if (cua.length < 2 || khac.length < 3) return;
-    mc.push(MC('B', `Trong bài "${b.ten}", ý nào thuộc nội dung "${n[0]}"?`, [cua[cua.length - 1]].concat(tron(khac).slice(0, 3)), `"${n[0]}": ${cua.join('; ')}.`)); });
-  /* ---- đúng sai (4 ý) ---- */
-  if (ms && ms.o.length >= 4) { const idx = tron(ms.o.map((_, i) => i)).slice(0, 4).sort((x, y) => x - y);
-    tf.push(TF(`${vi(ms.q).replace(/\.$/, '')}. Mỗi ý sau đúng hay sai?`, idx.map(i => [vi(ms.o[i]), ms.a.includes(i), 'B', ms.a.includes(i) ? 'Đúng – thuộc nội dung bài.' : 'Sai – không thuộc nội dung bài.']))); }
-  if (cl && cl.o.length >= 4 && cl.g.length >= 2) { const it = tron(cl.o).slice(0, 4);
-    tf.push(TF(`${vi(cl.q)} Xét các nhận định:`, it.map(([t, g]) => { const dung = R() < .5, gg = dung ? g : (g + 1) % cl.g.length; return [`"${vi(t)}" thuộc nhóm "${vi(cl.g[gg])}".`, dung, 'H', `"${vi(t)}" thuộc nhóm "${vi(cl.g[g])}".`]; }))); }
-  if (mt && mt.pairs.length >= 4) { const ps = mt.pairs.map(p => [vi(p[0]), vi(p[1])]);
-    tf.push(TF(`${vi(mt.q).replace(/\.$/, '')}. Các cặp ghép sau đúng hay sai?`, tron(ps.map((_, i) => i)).slice(0, 4).map(i => { let dung = R() < .5, j = i; if (!dung) { j = ps.findIndex(p => p[1] !== ps[i][1]); if (j < 0) { j = i; dung = true; } } return [`"${ps[i][0]}" – "${ps[j][1]}"`, dung, 'H', `Ghép đúng: "${ps[i][0]}" – "${ps[i][1]}".`]; }))); }
-  if (nh.length >= 2 && la.length >= 4) { const cs = tron(la).slice(0, 4);
-    tf.push(TF(`Dựa vào kiến thức bài "${b.ten}":`, cs.map(([i, t]) => { const dung = R() < .5; let j = i; if (!dung) j = (i + 1) % nh.length; return [`Ý "${t}" thuộc nhánh "${nh[j][0]}".`, dung, 'H', `Ý này thuộc nhánh "${nh[i][0]}".`]; }))); }
-  if (dsOD.length >= 3) { tf.push(TF(`Về thứ tự ${qOD}:`, [0, 1, 2, 3].map(z => { const i = Math.floor(R() * dsOD.length), dung = R() < .5, pos = dung ? i : (i + 1 + Math.floor(R() * (dsOD.length - 1))) % dsOD.length; return [`"${dsOD[i]}" là bước thứ ${pos + 1}.`, dung, 'H', `"${dsOD[i]}" là bước thứ ${i + 1}.`]; }))); }
-  /* ---- trả lời ngắn (đáp án 1 chữ số – dùng được cả với thẻ tương tác) ---- */
-  if (cl) cl.g.forEach((g, k) => { const n = cl.o.filter(o => o[1] === k).length; if (n > 9) return;
-    sa.push(SA('H', 'num', String(n), `Trong các mục: ${cl.o.map(o => '"' + vi(o[0]) + '"').join(', ')}. Có bao nhiêu mục thuộc nhóm "${vi(g)}"?`, `Các mục thuộc nhóm "${vi(g)}": ${cl.o.filter(o => o[1] === k).map(o => vi(o[0])).join('; ')}.`)); });
-  if (ms) sa.push(SA('H', 'num', String(ms.a.length), `${vi(ms.q).replace(/\.$/, '')}: ${ms.o.map(o => '"' + vi(o) + '"').join(', ')}. Có bao nhiêu phương án đúng?`, `Phương án đúng: ${ms.a.map(i => vi(ms.o[i])).join('; ')}.`));
-  tron(dsOD.map((_, i) => i)).forEach(i => { if (dsOD.length > 9) return;
-    sa.push(SA('V', 'num', String(i + 1), `Xét thứ tự đúng của ${qOD}: ${tron(dsOD).map(t => '"' + t + '"').join(', ')}. Bước "${dsOD[i]}" là bước thứ mấy?`, `Thứ tự đúng: ${dsOD.join(' → ')}.`)); });
-  nh.forEach(n => { if (n.length - 1 <= 9 && n.length > 1) sa.push(SA('B', 'num', String(n.length - 1), `Trong sơ đồ tư duy bài "${b.ten}", nhánh "${n[0]}" gồm mấy ý chi tiết?`, `${n.slice(1).join('; ')}.`)); });
-  /* ---- ghép vào ngân hàng cho đủ số câu ---- */
-  [['mc', mc], ['tf', tf], ['sa', sa]].forEach(([p, ds]) => { let k = 0; while (B[p].length < CAN[p] && k < ds.length) B[p].push(ds[k++]); });
-  B.mc.forEach(q => { if (q.a === undefined) q.a = 0; });
+  for (let z = 0; z < so * 3 + b.so * 5; z++) R();
+  const vi = x => (x && typeof x === 'object' && 'vi' in x) ? x.vi : String(x), kt = b.kt || {}, nhay = s => /^“/.test(s) ? s : `“${s}”`;
+  const them = (p, q, nhom) => { q.kt = 1; if (nhom) q.nhom = nhom; B[p].push(q); };
+  if (kt.tf) them('tf', kt.tf); if (kt.sa) them('sa', kt.sa);
+  const mt = B.mt[0], cl = B.cl[0], od = B.od[0];
+  if (mt) { const ps = mt.pairs.map(p => [vi(p[0]), vi(p[1])]);
+    ps.forEach((x, i) => { const sai = tron([...new Set(ps.map(p => p[1]))].filter(y => y !== x[1])).slice(0, 3); if (sai.length < 3) return;
+      them('mc', MC('B', `Trong bài “${b.ten}”, nội dung nào sau đây đúng với ${nhay(x[0])}?`, [x[1]].concat(sai), `${nhay(x[0])} – ${x[1]}.`), 'ghep'); }); }
+  if (cl && !kt.boCL) { const k = Math.floor(R() * cl.g.length), dem = g => cl.o.filter(o => o[1] === g).length, g = dem(k) <= 4 ? k : (k + 1) % cl.g.length;
+    if (dem(g) >= 2 && dem(g) <= 4) { let ds, dap, z = 0;
+      do { ds = tron(cl.o); dap = ds.map((o, i) => o[1] === g ? i + 1 : 0).filter(Boolean).join(''); } while (/^(123|456|1234|3456)$/.test(dap) && ++z < 20);
+      them('sa', DS('H', `${vi(cl.q)} Chọn các mục thuộc nhóm “${vi(cl.g[g])}”.`, ds.map(o => vi(o[0]) + (/[.?!…]”?$/.test(vi(o[0])) ? '' : '.')), dap, `Nhóm “${vi(cl.g[g])}”: ${ds.filter(o => o[1] === g).map(o => vi(o[0])).join('; ')}.`)); } }
+  if (od && !kt.boOD && od.o.length >= 3 && od.o.length <= 4) { const n = od.o.length; let p, z = 0; do { p = tron(od.o.map((_, i) => i)); } while (p.every((x, i) => x === i || x === n - 1 - i) && ++z < 20);
+    them('sa', SA('H', 'set', od.o.map((_, i) => p.indexOf(i) + 1).join(''), `${vi(od.q)} Ghi dãy số theo đúng thứ tự các bước, viết liền.` + p.map((x, i) => `<br>(${i + 1}) ${vi(od.o[x])}.`).join(''), `Thứ tự đúng: ${od.o.map(vi).join(' → ')}.`)); }
 }
+/* Các câu dùng được cho một chế độ: 'test' (kiểm tra) hoặc 'practice' (luyện tập) */
+const cauCua = (id, p, mode) => (BANKS[id][p] || []).map((q, i) => ({ t: id, p, i, q })).filter(x => !/^L\dB/.test(id) || (mode === 'practice' ? !x.q.kt : !x.q.lt)).map(({ t, p, i }) => ({ t, p, i }));
+/* Bỏ bớt để mỗi bài chỉ còn 1 câu trong mỗi nhóm cùng dữ liệu (danh sách đưa vào đã được trộn) */
+const motCauMoiNhom = ds => { const co = new Set(); return ds.filter(x => { const g = BANKS[x.t][x.p][x.i].nhom; if (!g) return true; const k = x.t + g; if (co.has(k)) return false; co.add(k); return true; }); };
